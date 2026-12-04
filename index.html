@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A categorized guide to building web applications with Cloudflare, Hono, PostgreSQL, OAuth, webhooks, and AI." />
+    <meta name="theme-color" content="#f7f8f6" />
+    <title>Development tutorial</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              paper: "#f7f8f6",
+              ink: "#17211d",
+              moss: "#254f3d",
+              lime: "#d8f36a",
+              line: "#e2e7e2",
+              muted: "#6d7972",
+            },
+            fontFamily: {
+              sans: ["DM Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+              display: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      [hidden] { display: none !important; }
+      .resource-link {
+        display: block;
+        border: 1px solid #e2e7e2;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: background-color 150ms, border-color 150ms;
+      }
+      .resource-link:hover {
+        border-color: #9eafa3;
+        background-color: #f7f8f6;
+      }
+      .topic-group > summary {
+        list-style: none;
+        cursor: pointer;
+        border-radius: 0.375rem;
+        padding: 0.5rem 0.625rem;
+        color: #37413c;
+        font-size: 0.9375rem;
+        font-weight: 500;
+      }
+      .topic-group > summary::-webkit-details-marker {
+        display: none;
+      }
+      .topic-group > summary::before {
+        content: "";
+        display: inline-block;
+        width: 0.4rem;
+        height: 0.4rem;
+        margin: 0 0.625rem 0.125rem 0.125rem;
+        border-right: 1.5px solid #6d7972;
+        border-bottom: 1.5px solid #6d7972;
+        transform: rotate(-45deg);
+        transition: transform 150ms ease;
+      }
+      .topic-group[open] > summary::before {
+        transform: rotate(45deg);
+      }
+      .topic-group > summary:hover {
+        background-color: #f7f8f6;
+      }
+      .topic-group > summary:focus-visible {
+        outline: 2px solid #254f3d;
+        outline-offset: 2px;
+      }
+      @media (min-width: 1024px) {
+        .desktop-sidebar-hidden #topic-sidebar {
+          display: none;
+        }
+        .desktop-sidebar-hidden main > div {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .desktop-sidebar-hidden #topic-content {
+          grid-column-start: 1;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-paper font-sans text-ink antialiased">
+    <header class="border-b border-line bg-white">
+      <nav class="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-5 py-4 sm:px-8" aria-label="Main navigation">
+        <button id="topic-open" type="button" class="justify-self-start rounded-lg p-2 text-ink transition hover:bg-paper" aria-label="Toggle topics sidebar" aria-controls="topic-sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        </button>
+        <a href="#" class="justify-self-center whitespace-nowrap font-display text-lg font-extrabold tracking-tight">Development tutorials</a>
+        <span class="hidden justify-self-end text-right text-sm text-muted sm:inline">Development tutorial · Cloudflare + TypeScript</span>
+      </nav>
+    </header>
+
+    <main>
+      <div class="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-3 py-6 sm:px-6 sm:py-8 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-12 lg:px-8 lg:py-12">
+        <button id="topic-backdrop" type="button" class="fixed inset-0 z-40 hidden bg-ink/40" aria-label="Close topic menu"></button>
+        <aside id="topic-sidebar" class="fixed inset-y-0 left-0 z-50 hidden max-h-screen w-80 max-w-[86vw] overflow-y-auto bg-paper p-5 shadow-2xl lg:static lg:col-start-1 lg:row-start-1 lg:z-auto lg:block lg:h-fit lg:max-h-none lg:w-auto lg:max-w-none lg:overflow-visible lg:bg-transparent lg:p-0 lg:shadow-none" aria-label="Tutorial topics">
+          <div class="mb-4 flex items-center justify-start gap-2">
+            <button id="topic-close" type="button" class="rounded-lg p-2 text-muted transition hover:bg-white hover:text-ink" aria-label="Close topics sidebar">
+              <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <span class="font-display text-base font-bold">Tutorial topics</span>
+          </div>
+          <nav id="topic-nav" class="mt-3 space-y-2">
+            <details class="topic-group">
+              <summary>Getting Started</summary>
+              <div class="ml-5 space-y-0.5">
+                <button type="button" class="topic-button w-full rounded-md bg-blue-50 px-3 py-2 text-left text-sm font-semibold text-blue-600" data-topic="overview" aria-current="page">Overview</button>
+              </div>
+            </details>
+            <details class="topic-group">
+              <summary>Platform &amp; API</summary>
+              <div class="ml-5 space-y-0.5">
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="cloudflare">Cloudflare platform</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="hono">Hono API &amp; OpenAPI</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="postgres">PostgreSQL &amp; Drizzle</button>
+              </div>
+            </details>
+            <details class="topic-group">
+              <summary>Integrations &amp; Reliability</summary>
+              <div class="ml-5 space-y-0.5">
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="oauth">OAuth</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="webhooks">Webhooks</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="reliability">Idempotency &amp; retries</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="observability">Observability &amp; queues</button>
+              </div>
+            </details>
+            <details class="topic-group">
+              <summary>AI &amp; References</summary>
+              <div class="ml-5 space-y-0.5">
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="ai">AI safety &amp; prompts</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="videos">Video tutorials</button>
+                <button type="button" class="topic-button w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-paper hover:text-ink" data-topic="examples">Example projects</button>
+              </div>
+            </details>
+          </nav>
+        </aside>
+
+        <section id="topic-content" aria-live="polite" class="min-w-0 lg:col-start-2 lg:row-start-1">
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="overview">
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Start here</p>
+            <h1 class="mt-3 font-display text-3xl font-bold tracking-tight">Application overview</h1>
+            <p class="mt-4 max-w-3xl text-sm leading-7 text-muted">
+              Build the frontend as a Cloudflare Pages site, expose application endpoints through Cloudflare Workers, and use Hono to keep API routes small and typed. Store durable data in cloud PostgreSQL; Drizzle helps with schema and queries, while Hyperdrive provides a managed connection path from Workers.
+            </p>
+            <div class="mt-7 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-xl bg-paper p-4"><span class="text-xs font-bold text-moss">01 · FRONTEND</span><h3 class="mt-2 font-semibold">Cloudflare Pages</h3><p class="mt-1 text-xs leading-5 text-muted">Build and host the web experience.</p></div>
+              <div class="rounded-xl bg-paper p-4"><span class="text-xs font-bold text-moss">02 · API</span><h3 class="mt-2 font-semibold">Workers + Hono</h3><p class="mt-1 text-xs leading-5 text-muted">Validate requests and run business logic.</p></div>
+              <div class="rounded-xl bg-paper p-4"><span class="text-xs font-bold text-moss">03 · DATA</span><h3 class="mt-2 font-semibold">PostgreSQL</h3><p class="mt-1 text-xs leading-5 text-muted">Persist data with typed queries and migrations.</p></div>
+            </div>
+            <h3 class="mt-8 font-display text-lg font-bold">Suggested learning order</h3>
+            <ol class="mt-3 grid gap-2 text-sm text-muted sm:grid-cols-2">
+              <li class="rounded-lg border border-line p-3"><span class="mr-2 font-bold text-moss">1.</span>Platform and deployment</li>
+              <li class="rounded-lg border border-line p-3"><span class="mr-2 font-bold text-moss">2.</span>API contracts and database</li>
+              <li class="rounded-lg border border-line p-3"><span class="mr-2 font-bold text-moss">3.</span>OAuth and webhook integrations</li>
+              <li class="rounded-lg border border-line p-3"><span class="mr-2 font-bold text-moss">4.</span>Reliability, observability, and AI safety</li>
+            </ol>
+            <div class="mt-7 flex flex-wrap gap-3">
+              <a class="rounded-full bg-moss px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink" href="https://developers.cloudflare.com/pages/" target="_blank" rel="noreferrer">Cloudflare Pages docs ↗</a>
+              <a class="rounded-full border border-line px-4 py-2.5 text-sm font-semibold hover:border-moss" href="https://developers.cloudflare.com/workers/" target="_blank" rel="noreferrer">Workers docs ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="cloudflare" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Platform & deployment</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Cloudflare platform</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Deploy the frontend on Pages and API code on Workers. Use bindings to connect services, keep secrets in Worker environment configuration, and choose a managed PostgreSQL provider. Hyperdrive can optimize connections between Workers and PostgreSQL.</p>
+            <ul class="mt-5 list-disc space-y-2 pl-5 text-sm text-muted"><li>Pages serves the frontend and static assets.</li><li>Workers handles API requests close to users.</li><li>Hyperdrive connects the Worker to cloud PostgreSQL.</li></ul>
+            <div class="mt-7 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://developers.cloudflare.com/pages/" target="_blank" rel="noreferrer">Cloudflare Pages documentation ↗</a>
+              <a class="resource-link" href="https://developers.cloudflare.com/workers/" target="_blank" rel="noreferrer">Cloudflare Workers documentation ↗</a>
+              <a class="resource-link" href="https://developers.cloudflare.com/hyperdrive/" target="_blank" rel="noreferrer">Cloudflare Hyperdrive ↗</a>
+              <a class="resource-link" href="https://developers.cloudflare.com/workers/observability/" target="_blank" rel="noreferrer">Workers observability ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="hono" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Platform & API</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Hono API & OpenAPI</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Use Hono to build Web Standards-based APIs on Workers. Validate request data with Zod, describe routes in schemas, and publish an OpenAPI document so API behavior is clear to frontend developers and tools.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://hono.dev/" target="_blank" rel="noreferrer">Hono documentation ↗</a>
+              <a class="resource-link" href="https://hono.dev/examples/zod-openapi" target="_blank" rel="noreferrer">Hono + Zod OpenAPI example ↗</a>
+              <a class="resource-link" href="https://spec.openapis.org/oas/latest.html" target="_blank" rel="noreferrer">OpenAPI Specification ↗</a>
+              <a class="resource-link" href="https://www.youtube.com/results?search_query=Hono+TypeScript+API+Tutorial" target="_blank" rel="noreferrer">Hono TypeScript API videos ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="postgres" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Platform & data</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">PostgreSQL & Drizzle</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Use PostgreSQL for relational data and constraints. Drizzle provides a TypeScript-first way to model schemas, write queries, and manage migrations. Treat schema changes as reviewed deployment steps, and keep database credentials out of client code.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://www.postgresql.org/docs/" target="_blank" rel="noreferrer">PostgreSQL documentation ↗</a>
+              <a class="resource-link" href="https://neon.com/postgresql/tutorial" target="_blank" rel="noreferrer">PostgreSQL tutorial ↗</a>
+              <a class="resource-link" href="https://orm.drizzle.team/docs/overview" target="_blank" rel="noreferrer">Drizzle ORM overview ↗</a>
+              <a class="resource-link" href="https://developers.cloudflare.com/hyperdrive/" target="_blank" rel="noreferrer">Hyperdrive documentation ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="oauth" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Integrations & identity</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">OAuth</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">OAuth lets a user authorize your application to access a service. For a web app, use an authorization-code flow with PKCE where supported. Validate the callback state, use exact redirect URIs, request only needed scopes, and store tokens securely on the server.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://oauth.net/2/" target="_blank" rel="noreferrer">OAuth 2.0 overview ↗</a>
+              <a class="resource-link" href="https://datatracker.ietf.org/doc/html/rfc7636" target="_blank" rel="noreferrer">PKCE specification (RFC 7636) ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="webhooks" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Integrations & events</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Webhooks</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Webhooks deliver events from another service to your API. Verify the provider signature against the raw request body, record event IDs to prevent duplicate work, and move slow processing to a queue. Respond promptly after durably accepting the event.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://docs.stripe.com/webhooks" target="_blank" rel="noreferrer">Receive Stripe events ↗</a>
+              <a class="resource-link" href="https://hookdeck.com/webhooks/guides" target="_blank" rel="noreferrer">Webhook guides ↗</a>
+              <a class="resource-link" href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest" target="_blank" rel="noreferrer">MDN SubtleCrypto digest() ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="reliability" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Integrations & reliability</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Idempotency & retries</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Requests and webhook events may be retried after timeouts. Make repeated operations safe by assigning stable idempotency keys and enforcing uniqueness in durable storage. Do not rely on in-memory checks when duplicate requests can reach different Worker instances.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noreferrer">Stripe idempotent requests ↗</a>
+              <a class="resource-link" href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/" target="_blank" rel="noreferrer">Making retries safe ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="observability" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Operations</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Observability & queues</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Use Workers logs, traces, and metrics to understand production behavior. Add request IDs and structured events; avoid logging secrets. Cloudflare Queues can move slow or retryable work off the request path—design consumers for repeated delivery and monitor failures.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://developers.cloudflare.com/workers/observability/" target="_blank" rel="noreferrer">Cloudflare Workers observability ↗</a>
+              <a class="resource-link" href="https://developers.cloudflare.com/queues/" target="_blank" rel="noreferrer">Cloudflare Queues documentation ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="ai" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">AI & application security</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">AI safety & prompt design</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Treat model output as untrusted input. Validate structured responses, authorize tool actions in application code, protect private data, and test for prompt injection. Prompt wording is not an access-control boundary.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://owasp.org/projects/top-10-for-large-language-model-applications" target="_blank" rel="noreferrer">OWASP Top 10 for LLM applications ↗</a>
+              <a class="resource-link" href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview" target="_blank" rel="noreferrer">Claude prompt engineering ↗</a>
+              <a class="resource-link" href="https://developers.openai.com/api/docs/guides/prompt-engineering?api-mode=responses" target="_blank" rel="noreferrer">OpenAI prompt engineering ↗</a>
+              <a class="resource-link" href="https://saif.google/" target="_blank" rel="noreferrer">Google Secure AI Framework ↗</a>
+            </div>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="videos" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Watch & learn</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Video tutorials</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">The two supplied videos are shown here as provided; their subjects are not inferred. Select a video to watch it on YouTube.</p>
+            <div class="mt-6 grid gap-5 md:grid-cols-2">
+              <a class="group overflow-hidden rounded-xl border border-line bg-ink" href="https://www.youtube.com/watch?v=qaR4jRrc1Iw" target="_blank" rel="noreferrer">
+                <img class="aspect-video w-full object-cover" src="https://img.youtube.com/vi/qaR4jRrc1Iw/hqdefault.jpg" alt="Video thumbnail for reference 1" loading="lazy" />
+                <span class="flex items-center justify-between p-4 text-sm font-semibold text-white">Video reference 01 <span class="text-lime group-hover:translate-x-1">↗</span></span>
+              </a>
+              <a class="group overflow-hidden rounded-xl border border-line bg-ink" href="https://www.youtube.com/watch?v=9Q5BoiIFBiY" target="_blank" rel="noreferrer">
+                <img class="aspect-video w-full object-cover" src="https://img.youtube.com/vi/9Q5BoiIFBiY/hqdefault.jpg" alt="Video thumbnail for reference 2" loading="lazy" />
+                <span class="flex items-center justify-between p-4 text-sm font-semibold text-white">Video reference 02 <span class="text-lime group-hover:translate-x-1">↗</span></span>
+              </a>
+            </div>
+            <a class="mt-5 inline-block text-sm font-semibold text-moss hover:text-ink" href="https://www.youtube.com/results?search_query=Hono+TypeScript+API+Tutorial" target="_blank" rel="noreferrer">Browse Hono TypeScript API tutorials ↗</a>
+          </article>
+
+          <article class="topic-panel rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8" data-panel="examples" hidden>
+            <p class="text-xs font-semibold uppercase tracking-[.16em] text-moss">Explore examples</p>
+            <h2 class="mt-3 font-display text-3xl font-bold tracking-tight">Example projects</h2>
+            <p class="mt-4 text-sm leading-7 text-muted">Use these as inspiration and code-reading references alongside the technical documentation. They are independent projects, not required parts of the Cloudflare architecture.</p>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              <a class="resource-link" href="https://getartcraft.com/" target="_blank" rel="noreferrer">ArtCraft — open-source creative tools ↗</a>
+              <a class="resource-link" href="https://github.com/storytold/autocraft/tree/main" target="_blank" rel="noreferrer">Storytold / autocraft on GitHub ↗</a>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <footer class="border-t border-line bg-white">
+      <div class="mx-auto max-w-7xl px-5 py-6 text-xs text-muted sm:px-8">Development tutorial overview</div>
+    </footer>
+
+    <script>
+      const topicButtons = Array.from(document.querySelectorAll(".topic-button"));
+      const topicPanels = Array.from(document.querySelectorAll(".topic-panel"));
+      const topicSidebar = document.getElementById("topic-sidebar");
+      const topicBackdrop = document.getElementById("topic-backdrop");
+      const topicOpenButton = document.getElementById("topic-open");
+      const topicCloseButton = document.getElementById("topic-close");
+      const desktopViewport = window.matchMedia("(min-width: 1024px)");
+      let desktopMode = desktopViewport.matches;
+      let desktopSidebarOpen = desktopMode;
+      let mobileSidebarOpen = false;
+
+      const syncTopicSidebar = () => {
+        if (desktopViewport.matches) {
+          topicSidebar.classList.remove("hidden");
+          document.body.classList.toggle("desktop-sidebar-hidden", !desktopSidebarOpen);
+          topicBackdrop.classList.add("hidden");
+          document.body.classList.remove("overflow-hidden");
+          topicOpenButton.setAttribute("aria-expanded", String(desktopSidebarOpen));
+        } else {
+          document.body.classList.remove("desktop-sidebar-hidden");
+          topicSidebar.classList.toggle("hidden", !mobileSidebarOpen);
+          topicBackdrop.classList.toggle("hidden", !mobileSidebarOpen);
+          document.body.classList.toggle("overflow-hidden", mobileSidebarOpen);
+          topicOpenButton.setAttribute("aria-expanded", String(mobileSidebarOpen));
+        }
+        topicOpenButton.setAttribute(
+          "aria-label",
+          topicOpenButton.getAttribute("aria-expanded") === "true" ? "Close topics sidebar" : "Open topics sidebar",
+        );
+      };
+
+      const closeTopicSidebar = (restoreFocus = false) => {
+        if (desktopViewport.matches) {
+          desktopSidebarOpen = false;
+        } else {
+          mobileSidebarOpen = false;
+        }
+        syncTopicSidebar();
+        if (restoreFocus) topicOpenButton.focus();
+      };
+
+      syncTopicSidebar();
+      topicOpenButton.addEventListener("click", () => {
+        if (desktopViewport.matches) {
+          desktopSidebarOpen = !desktopSidebarOpen;
+          syncTopicSidebar();
+          if (desktopSidebarOpen) topicCloseButton.focus();
+          else topicOpenButton.focus();
+          return;
+        }
+
+        mobileSidebarOpen = !mobileSidebarOpen;
+        syncTopicSidebar();
+        if (mobileSidebarOpen) topicCloseButton.focus();
+        else topicOpenButton.focus();
+      });
+      topicCloseButton.addEventListener("click", () => closeTopicSidebar(true));
+      topicBackdrop.addEventListener("click", () => closeTopicSidebar(true));
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && topicOpenButton.getAttribute("aria-expanded") === "true") {
+          closeTopicSidebar(true);
+        }
+      });
+      window.addEventListener("resize", () => {
+        const nextDesktopMode = desktopViewport.matches;
+        if (nextDesktopMode !== desktopMode) {
+          desktopMode = nextDesktopMode;
+          desktopSidebarOpen = nextDesktopMode;
+          mobileSidebarOpen = false;
+          syncTopicSidebar();
+        }
+      });
+      topicButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const selectedTopic = button.dataset.topic;
+
+          topicButtons.forEach((item) => {
+            const isSelected = item === button;
+            if (isSelected) {
+              item.setAttribute("aria-current", "page");
+            } else {
+              item.removeAttribute("aria-current");
+            }
+            item.classList.toggle("bg-blue-50", isSelected);
+            item.classList.toggle("text-blue-600", isSelected);
+            item.classList.toggle("font-semibold", isSelected);
+            item.classList.toggle("text-muted", !isSelected);
+            item.classList.toggle("font-medium", !isSelected);
+          });
+
+          topicPanels.forEach((panel) => {
+            panel.hidden = panel.dataset.panel !== selectedTopic;
+          });
+
+          if (!desktopViewport.matches) {
+            closeTopicSidebar(true);
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
